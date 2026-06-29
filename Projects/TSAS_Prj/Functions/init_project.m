@@ -1,7 +1,7 @@
 clear; clc;
 
-run('Data/Param.m'); 
-run('Data\Quaternions_calculations.m')
+run('Functions/Param.m'); 
+run('Functions\Quaternions_calculations.m')
 
 
 Aw_current = Aw; 
