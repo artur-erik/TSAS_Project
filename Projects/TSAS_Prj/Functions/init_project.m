@@ -1,50 +1,71 @@
 clear; clc;
 
-% Quaternions controller parameters
-
-Kp_craft = 0.6;
-Kd_craft = 0.7;
-
-q_init = [1; 0; 0; 0];
-q_ref = [0.1118796; 0.0372932; 0.0559398; 0.9914449];
-
 % Device parameters
 
 Inertia = diag([2, 1.5, 1]);
 Inertia_inv = inv(Inertia);
-Ir = 0.001; % Reaction wheel inertia
+Ir = 0.003; % Reaction wheel inertia
+
+% Quaternions controller parameters
+
+zeta = 1.0;
+t_settle = 1.9;
+wn = 4 / (zeta * t_settle);
+J_design = max(diag(Inertia));
+
+Kp_craft = 2 * wn^2 * J_design * eye(3);
+Kd_craft = 2 * zeta * wn * J_design * eye(3);
+
+q_init = [1; 0; 0; 0];
+q_ref = [0.556; 0.184; 0.533; 0.612];
+% q_ref = [0.1118796; 0.0372932; 0.0559398; 0.9914449];
 
 % Motor parameters 
 % For Maxon motor: https://www.maxongroup.com/maxon/view/category/motor?target=filter&filterCategory%5B%5D=ecmotor&filterCategory%5B%5D=ECX&q=#
 
-Vmax = 48;
-N = 8;
-Kt = 62.4 * 1e-3;
-R_terminal = 0.144;
-L_terminal = 0.234 * 1e-3;
-Jmotor = 170 * 1e-7;
-
-Pmax = 400;
-PM = Kt/(1.5*N)
-Tmax = 4.8;
+Vnom = 48;
+Vmax = Vnom;
 Vdc = 10;
 
+p = 8;
+N = p;
 
+torque_constant = 62.4e-3;
+back_emf_constant = torque_constant;
+Kt = torque_constant;
+Kb = back_emf_constant;
 
-IR = Ir + Jmotor;
-Rs = R_terminal / 2; 
+R_terminal = 0.144;
+L_terminal = 0.234e-3;
+Jmotor = 170e-7;
+
+Rs = R_terminal / 2;
 Ld = L_terminal / 2;
 Lq = Ld;
 L0 = Ld;
+J = Jmotor;
+IR = Ir + Jmotor;
+
+
+pm_flux_linkage = Kb / p;
+PM = pm_flux_linkage;
+
+Pmax = 400;
+Tmax = 4.8;
 
 % FOC parameters
 
-Tsc = 5e-5;
+
 fsw = 20000;
-Kp_id = 0.25;
-Ki_id = 150;
-Kp_iq = 0.25;
-Ki_iq = 150;
+Tsc = 1 / fsw;
+i_loop_bw_hz = 2000;
+wc_i = 2*pi*i_loop_bw_hz;
+
+Kp_id = wc_i * Ld;
+Ki_id = wc_i * Rs;
+Kp_iq = wc_i * Lq;
+Ki_iq = wc_i * Rs;
+
 Kp_w = 0.05;
 Ki_w = 0.5;
 Kaw_id = 4;
@@ -76,6 +97,10 @@ J_plus = pinv(Aw);
 
 Ts = 5e-06;
 max_alpha = 50;
+% Ts = 5e-06;
+% PMSM_FOC_v2 standalone test input
+
+Tref_test = 0.1; % N*m, constant torque command for standalone motor testing
 
 % System Controller Gains
 
