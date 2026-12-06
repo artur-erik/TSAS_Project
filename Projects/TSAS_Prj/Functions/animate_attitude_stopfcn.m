@@ -11,7 +11,12 @@ try
         Q = squeeze(Q)';
     end
 
-    [yaw, pitch, roll] = quat2angle(Q, 'ZYX');
+    % Aero.Animation draws a body rotation R as P*R*P, with P swapping the Y and Z axes,
+    % so the plain angles would show a mirrored cube. Feed it the mirrored quaternion
+    % [q0 -q1 -q3 -q2] (= P*R*P); the drawn cube then shows the true attitude, in the
+    % same frame as the inertial axes drawn below.
+    Qd = [Q(:,1), -Q(:,2), -Q(:,4), -Q(:,3)];
+    [yaw, pitch, roll] = quat2angle(Qd, 'ZYX');
     N = numel(t);
     animData = [t, zeros(N,3), roll, pitch, yaw];
 
