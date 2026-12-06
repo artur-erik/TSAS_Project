@@ -44,3 +44,6 @@ slprj/
 *.slxc
 *.autosave
 *.asv
+# e2 studio firmware build output
+Firmware/**/Debug/
+Firmware/**/Release/
